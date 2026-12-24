@@ -1,5 +1,8 @@
 {{$NEXT}}
 
+- Use the actual offset difference when resolving ambiguous local times
+  around sub-hour backward DST transitions. GH #22.
+
 1.35     2023-04-29
 
 - This is the same as 1.34.

@@ -221,15 +221,19 @@ sub timelocal {
     # Are we close to a DST change or are we done
     my $dst_off = $ref_t - _timegm( localtime($loc_t) );
 
-    # If this evaluates to true, it means that the value in $loc_t is
-    # the _second_ hour after a DST change where the local time moves
-    # backward.
-    if (
-        !$dst_off
-        && ( ( $ref_t - SECS_PER_HOUR )
-            - _timegm( localtime( $loc_t - SECS_PER_HOUR ) ) < 0 )
-    ) {
-        return ( $loc_t - SECS_PER_HOUR ) + $subsec;
+    # If $loc_t already matches the requested wall time, look for a
+    # backward transition within the preceding hour. Use the actual
+    # offset difference, which can be less than an hour, and verify that
+    # the earlier epoch also represents the requested wall time.
+    if ( !$dst_off ) {
+        my $overlap_off = ( $ref_t - SECS_PER_HOUR )
+            - _timegm( localtime( $loc_t - SECS_PER_HOUR ) );
+
+        if ( $overlap_off < 0 ) {
+            my $earlier = $loc_t + $overlap_off;
+            return $earlier + $subsec
+                if _timegm( localtime($earlier) ) == $ref_t;
+        }
     }
 
     # Adjust for DST change
