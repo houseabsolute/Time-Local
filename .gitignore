@@ -1,6 +1,7 @@
-/.tidyall.d
+\#*\#
 .\#*
 .build
+/.tidyall.d
 Build
 Debian_CPANTS.txt
 MANIFEST
@@ -9,7 +10,6 @@ Makefile
 Makefile.old
 README
 Time-Local-*
-\#*\#
 _build
 blib*
 cover_db*
