@@ -10,3 +10,5 @@ jobs:
     with:
       dist: Time-Local
       ref: v0
+      # Time::Local does a lot of math that might be affected by Perl's compilation options.
+      extra-platforms: linux-i386
