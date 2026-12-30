@@ -146,13 +146,17 @@ sub timegm {
         ++$md
             if $month == 1 && _is_leap_year( $year + 1900 );
 
-        Carp::croak("Day '$mday' out of range 1..$md")
+        Carp::croak( "Day '$mday' out of range 1..$md"
+                . _in_date( $year, $month, $mday ) )
             if $mday > $md or $mday < 1;
-        Carp::croak("Hour '$hour' out of range 0..23")
+        Carp::croak( "Hour '$hour' out of range 0..23"
+                . _in_time( $hour, $min, $sec ) )
             if $hour > 23 or $hour < 0;
-        Carp::croak("Minute '$min' out of range 0..59")
+        Carp::croak( "Minute '$min' out of range 0..59"
+                . _in_time( $hour, $min, $sec ) )
             if $min > 59 or $min < 0;
-        Carp::croak("Second '$sec' out of range 0..59")
+        Carp::croak( "Second '$sec' out of range 0..59"
+                . _in_time( $hour, $min, $sec ) )
             if $sec >= 60 or $sec < 0;
     }
 
@@ -178,6 +182,30 @@ sub timegm {
                 + ( SECS_PER_DAY * $days )
         ) + $subsec
     );
+}
+
+# We include the full date in the error because the month is 0-based, which
+# makes it easy to pass the wrong month by accident. Without the date, a
+# message like "Day '30' out of range 1..28" is confusing when the caller
+# thinks they passed January.
+#
+# This takes the year and month as timegm() uses them internally, so the year
+# is an offset from 1900 and the month is 0-based. We use %s for the day so
+# that a bad value like "30.5" is shown as it was given, instead of being
+# truncated to an integer.
+sub _in_date {
+    return sprintf(
+        ' in the date %04d-%02d-%02s', $_[0] + 1900, $_[1] + 1,
+        $_[2]
+    );
+}
+
+# We include the full time for the same reason we include the date. It shows
+# the caller how we read all of their arguments, which helps when they were
+# passed in the wrong order. We use %s so that a bad value like "59.5" is
+# shown as it was given.
+sub _in_time {
+    return sprintf( ' in the time %02s:%02s:%02s', @_ );
 }
 
 sub _is_leap_year {

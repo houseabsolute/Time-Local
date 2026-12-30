@@ -1,5 +1,12 @@
 {{$NEXT}}
 
+- When the day is out of range for the month, the error message now includes
+  the full date, like "Day '30' out of range 1..28 in the date 2023-02-30".
+  This makes it easier to see when the wrong (0-based) month was passed. In
+  the same way, the errors for an hour, minute, or second that is out of range
+  now include the full time, like "Hour '25' out of range 0..23 in the time
+  25:01:01". Reported by @sjvudp. GH #20.
+
 - Fixed a bug where timelocal() returned the wrong epoch for some local times
   in time zones where a DST change moves the clock back by less than an hour,
   such as Australia/Lord_Howe, where the change is 30 minutes. When looking

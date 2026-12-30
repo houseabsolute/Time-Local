@@ -279,14 +279,23 @@ sub _test_negative_epochs {
                     local $@ = undef;
                     eval { $sub_ref->( 0, 0, 0, 29, 1, 1900 + $year_mod ); };
                     like(
-                        $@, qr/Day '29' out of range 1\.\.28/,
+                        $@,
+                        qr/Day '29' out of range 1\.\.28 in the date 1900-02-29/,
                         'does not accept leap day in 1900'
                     );
 
                     local $@ = undef;
                     eval { $sub_ref->( 0, 0, 0, 29, 1, 200 + $year_mod ) };
+
+                    # Only the plain subs treat a year of 200 as an offset
+                    # from 1900. The others end up with the year 200 itself.
+                    my $date
+                        = $sub =~ /modern|posix/
+                        ? '0200-02-29'
+                        : '2100-02-29';
                     like(
-                        $@, qr/Day '29' out of range 1\.\.28/,
+                        $@,
+                        qr/Day '29' out of range 1\.\.28 in the date \Q$date\E/,
                         'does not accept leap day in 2100 (year passed as 200)'
                     );
                 }
@@ -447,6 +456,29 @@ sub _test_invalid_values {
         'second < bounds' => [ 1995,  2, 10,  1,  1, -1 ],
     );
 
+    # The posix subs treat the year as an offset from 1900, so the year in the
+    # date depends on which sub we call. We fill it in below.
+    my %message = (
+        'month > bounds' => qr/Month '12' out of range 0\.\.11/,
+        'day > bounds'   =>
+            qr/Day '30' out of range 1\.\.28 in the date YEAR-02-30/,
+        'hour > bounds' =>
+            qr/Hour '25' out of range 0\.\.23 in the time 25:01:01/,
+        'minute > bounds' =>
+            qr/Minute '60' out of range 0\.\.59 in the time 01:60:01/,
+        'second > bounds' =>
+            qr/Second '60' out of range 0\.\.59 in the time 01:01:60/,
+        'month < bounds' => qr/Month '-2' out of range 0\.\.11/,
+        'day < bounds'   =>
+            qr/Day '-1' out of range 1\.\.28 in the date YEAR-02--1/,
+        'hour < bounds' =>
+            qr/Hour '-1' out of range 0\.\.23 in the time -1:01:01/,
+        'minute < bounds' =>
+            qr/Minute '-1' out of range 0\.\.59 in the time 01:-1:01/,
+        'second < bounds' =>
+            qr/Second '-1' out of range 0\.\.59 in the time 01:01:-1/,
+    );
+
     for my $sub ( grep { !/nocheck/ } @local_subs, @gm_subs ) {
         subtest(
             $sub,
@@ -462,8 +494,11 @@ sub _test_invalid_values {
                             ->( $sec, $min, $hour, $mday, $mon, $year );
                     };
 
+                    my $in_date = $sub =~ /posix/ ? $year + 1900 : $year;
+                    ( my $message = $message{$key} ) =~ s/YEAR/$in_date/;
+
                     like(
-                        $@, qr/.*out of range.*/,
+                        $@, qr/$message/,
                         "$key - @{ $bad{$key} }"
                     );
                 }
