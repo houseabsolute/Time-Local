@@ -10,5 +10,3 @@ permissions:
 jobs:
   lint:
     uses: houseabsolute/workflow-perl-dzil-ci/.github/workflows/lint.yml@v0
-    with:
-      ref: v0
