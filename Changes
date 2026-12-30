@@ -1,5 +1,13 @@
 {{$NEXT}}
 
+- Fixed a bug where a negative seconds value between -1 and 0, like -0.5, was
+  not caught by the range check. The seconds were truncated to an integer
+  before the check, so -0.5 became 0. Instead of an error, you got an epoch in
+  the previous second. Now this is an error, as it is for any other negative
+  seconds value. Also, the error for a non-integer seconds value that is out
+  of range now shows the value as it was given, like "Second '60.5' out of
+  range 0..59", instead of showing it truncated to an integer. GH #24.
+
 1.36     2026-12-29
 
 - When the day is out of range for the month, the error message now includes

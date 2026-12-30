@@ -121,9 +121,22 @@ sub _timegm {
 }
 
 sub timegm {
+    my ( $epoch, $subsec ) = &_timegm_parts;
+
+    # Adding in the $subsec value last seems to prevent floating point errors
+    # from creeping in.
+    return $epoch + $subsec;
+}
+
+# This returns the epoch for the whole seconds and the fractional part of the
+# seconds as two separate values. We need this because timelocal() has to do
+# its time zone math on a whole number of seconds, but the range check has to
+# see the seconds value exactly as it was given. If we truncated first, a
+# value like -0.5 would turn into 0 and pass the check.
+sub _timegm_parts {
     my ( $sec, $min, $hour, $mday, $month, $year ) = @_;
-    my $subsec = $sec - int($sec);
-    $sec = int($sec);
+    my $int_sec = int($sec);
+    my $subsec  = $sec - $int_sec;
 
     if ( $Options{no_year_munging} ) {
         $year -= 1900;
@@ -172,15 +185,14 @@ sub timegm {
         Carp::croak($msg);
     }
 
-    # Adding in the $subsec value last seems to prevent floating point errors
-    # from creeping in.
     return (
         (
-                  $sec + $SecOff
+                  $int_sec + $SecOff
                 + ( SECS_PER_MINUTE * $min )
                 + ( SECS_PER_HOUR * $hour )
                 + ( SECS_PER_DAY * $days )
-        ) + $subsec
+        ),
+        $subsec
     );
 }
 
@@ -232,12 +244,9 @@ sub timegm_posix {
 }
 
 sub timelocal {
-    my $sec    = shift;
-    my $subsec = $sec - int($sec);
-    $sec = int($sec);
-    unshift @_, $sec;
+    my ( $ref_t, $subsec ) = &_timegm_parts;
+    my $int_sec = int( $_[0] );
 
-    my $ref_t         = &timegm;
     my $loc_for_ref_t = _timegm( localtime($ref_t) );
 
     my $zone_off = $loc_for_ref_t - $ref_t
@@ -272,7 +281,7 @@ sub timelocal {
     # If the original date was a non-existent gap in a forward DST jump, we
     # should now have the wrong answer - undo the DST adjustment
     my ( $s, $m, $h ) = localtime($loc_t);
-    $loc_t -= $dst_off if $s != $_[0] || $m != $_[1] || $h != $_[2];
+    $loc_t -= $dst_off if $s != $int_sec || $m != $_[1] || $h != $_[2];
 
     return $loc_t + $subsec;
 }
