@@ -1,0 +1,7 @@
+rules:
+  # The shared Perl workflows are my own, and their v0 branch is meant to move so that every dist
+  # picks up CI fixes without a commit in each repo. Pinning them to a hash would defeat that.
+  unpinned-uses:
+    config:
+      policies:
+        "houseabsolute/*": ref-pin

@@ -4,6 +4,9 @@ on:
   - pull_request
   - push
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     uses: houseabsolute/workflow-perl-dzil-ci/.github/workflows/lint.yml@v0
