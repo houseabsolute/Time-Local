@@ -1,5 +1,7 @@
 {{$NEXT}}
 
+1.37     2026-12-30
+
 - Fixed a security bug where one call with a strange month or year could make
   later calls return the wrong epoch for the rest of the life of the process.
   The module caches the number of days before each month. The cache key only

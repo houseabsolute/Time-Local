@@ -28,6 +28,7 @@ my %WriteMakefileArgs = (
     "ExtUtils::MakeMaker" => 0,
     "File::Spec" => 0,
     "POSIX" => 0,
+    "Scalar::Util" => 0,
     "Test::More" => "0.96",
     "warnings" => 0
   },
@@ -43,6 +44,7 @@ my %FallbackPrereqs = (
   "ExtUtils::MakeMaker" => 0,
   "File::Spec" => 0,
   "POSIX" => 0,
+  "Scalar::Util" => 0,
   "Test::More" => "0.96",
   "constant" => 0,
   "parent" => 0,
