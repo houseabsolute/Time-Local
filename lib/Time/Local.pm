@@ -94,21 +94,48 @@ else {
 
 sub _daygm {
 
-    # This is written in such a byzantine way in order to avoid
-    # lexical variables and sub calls, for speed
-    return $_[3] + (
-        $Cheat{ pack( 'ss', @_[ 4, 5 ] ) } ||= do {
-            my $month = ( $_[4] + 10 ) % 12;
-            my $year  = $_[5] + 1900 - int( $month / 10 );
+    # We only use the cache when the month and year are whole numbers in a
+    # sane range. The cache key must be different for every month and year
+    # that gives a different result. If two of them share a key, then one call
+    # with a strange value would store a wrong day count that later calls for
+    # a real year would get back. The pack() call only keeps 16 bits of each
+    # number and drops any fraction, so without these checks a year like
+    # 2024.5 or 67560 would share a key with 2024. With them, the key is
+    # exact.
+    #
+    # We use pack() and not a string like "$month $year" because pack() looks
+    # at the numeric value, as the checks and the math do. A string key could
+    # differ from the numeric value for a dualvar or an overloaded object, and
+    # it would give "3", "03", and "3.0" their own cache entries.
+    #
+    # The limits also stop the cache from growing without bound when the
+    # caller passes many different values. The year here is an offset from
+    # 1900, so the limits are the years 0 and 9999.
+    #
+    # This is written without lexical variables, and without a sub call when
+    # the value is in the cache, for speed.
+    return $_[3]
+        + ( $Cheat{ pack( 'ss', @_[ 4, 5 ] ) } ||= &_days_before_month )
+        if $_[5] >= -1900
+        && $_[5] <= 8099
+        && $_[4] >= 0
+        && $_[4] <= 11
+        && $_[4] == int( $_[4] )
+        && $_[5] == int( $_[5] );
 
-            ( ( 365 * $year )
-                + int( $year / 4 )
-                    - int( $year / 100 )
-                    + int( $year / 400 )
-                    + int( ( ( $month * 306 ) + 5 ) / 10 ) )
-                - $Epoc;
-        }
-    );
+    return $_[3] + &_days_before_month;
+}
+
+sub _days_before_month {
+    my $month = ( $_[4] + 10 ) % 12;
+    my $year  = $_[5] + 1900 - int( $month / 10 );
+
+    return ( ( 365 * $year )
+        + int( $year / 4 )
+            - int( $year / 100 )
+            + int( $year / 400 )
+            + int( ( ( $month * 306 ) + 5 ) / 10 ) )
+        - $Epoc;
 }
 
 sub _timegm {
@@ -175,7 +202,9 @@ sub _timegm_parts {
 
     my $days = _daygm( undef, undef, undef, $mday, $month, $year );
 
-    if ( abs($days) > $MaxDay && !$Options{no_range_check} ) {
+    # We write the check this way so that it is also true when $days is NaN,
+    # which is what we get for a month or year that is NaN or infinite.
+    if ( !( abs($days) <= $MaxDay ) && !$Options{no_range_check} ) {
         my $msg = "Day too big - abs($days) > $MaxDay\n";
 
         $year += 1900;
@@ -497,10 +526,10 @@ time_t for the system.
 
 These routines are quite efficient and yet are always guaranteed to agree with
 C<localtime()> and C<gmtime()>. We manage this by caching the start times of
-any months we've seen before. If we know the start time of the month, we can
-always calculate any time within the month.  The start times are calculated
-using a mathematical formula. Unlike other algorithms that do multiple calls to
-C<gmtime()>.
+any months we've seen before, for the years 0 through 9999. If we know the
+start time of the month, we can always calculate any time within the month. The
+start times are calculated using a mathematical formula. Unlike other
+algorithms that do multiple calls to C<gmtime()>.
 
 The C<timelocal()> function is implemented using the same cache. We just assume
 that we're translating a GMT time, and then fudge it when we're done for the
