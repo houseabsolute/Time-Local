@@ -5,7 +5,7 @@ use strict;
 use Carp ();
 use Exporter;
 
-our $VERSION = '1.37';
+our $VERSION = '1.38';
 
 use parent 'Exporter';
 
