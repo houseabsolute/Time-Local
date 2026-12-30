@@ -1,5 +1,7 @@
 {{$NEXT}}
 
+1.36     2026-12-29
+
 - When the day is out of range for the month, the error message now includes
   the full date, like "Day '30' out of range 1..28 in the date 2023-02-30".
   This makes it easier to see when the wrong (0-based) month was passed. In
